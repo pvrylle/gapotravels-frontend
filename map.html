@@ -1,0 +1,890 @@
+
+
+Olongapo City Map
+
+
+<!-- Add Leaflet CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<!-- Map page styles -->
+
+
+
+<div class="container-fluid px-0">
+    <div class="position-relative">
+        <!-- Full-screen map -->
+        <div id="map" class="full-height-map"></div>
+        
+        <!-- Map overlay card -->
+        <div class="map-overlay">
+            <div class="map-overlay-header">
+                <h5 class="m-0"><i class="fas fa-map-marked-alt text-primary me-2"></i>Destinations</h5>
+                <button class="map-overlay-toggle" id="toggle-overlay">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            <div class="map-overlay-body">
+                <!-- Search bar - Moved to top for better accessibility -->
+                <div class="enhanced-search mb-3">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="location-search" class="form-control" 
+                           placeholder="Search destinations, attractions..." 
+                           aria-label="Search destinations">
+                    <button class="clear-button" id="clear-search" aria-label="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Minimal Filter section -->
+                <div class="minimal-filters">
+                    <div class="filter-pill-container">
+                        <div class="filter-pill active" data-type="all" aria-pressed="true">
+                            <i class="fas fa-globe" aria-hidden="true"></i>
+                            <span>All</span>
+                            <span class="pill-count" id="count-all">0</span>
+                        </div>
+                        <div class="filter-pill beach-pill" data-type="beaches" aria-pressed="false">
+                            <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
+                            <span>Beaches</span>
+                            <span class="pill-count" id="count-beaches">0</span>
+                        </div>
+                        <div class="filter-pill nature-pill" data-type="nature" aria-pressed="false">
+                            <i class="fas fa-tree" aria-hidden="true"></i>
+                            <span>Nature</span>
+                            <span class="pill-count" id="count-nature">0</span>
+                        </div>
+                        <div class="filter-pill historical-pill" data-type="historical" aria-pressed="false">
+                            <i class="fas fa-landmark" aria-hidden="true"></i>
+                            <span>Historical</span>
+                            <span class="pill-count" id="count-historical">0</span>
+                        </div>
+                        <div class="filter-pill food-pill" data-type="food" aria-pressed="false">
+                            <i class="fas fa-utensils" aria-hidden="true"></i>
+                            <span>Food</span>
+                            <span class="pill-count" id="count-food">0</span>
+                        </div>
+                        <div class="filter-pill shopping-pill" data-type="shopping" aria-pressed="false">
+                            <i class="fas fa-shopping-bag" aria-hidden="true"></i>
+                            <span>Shopping</span>
+                            <span class="pill-count" id="count-shopping">0</span>
+                        </div>
+                        <div class="filter-pill nightlife-pill" data-type="nightlife" aria-pressed="false">
+                            <i class="fas fa-moon" aria-hidden="true"></i>
+                            <span>Nightlife</span>
+                            <span class="pill-count" id="count-nightlife">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results info bar - UPDATED -->
+                <div class="search-results-info">
+                    <span>
+                        <i class="fas fa-map-marker-alt me-1"></i>
+                        <span class="result-count">Showing <span id="visible-count">0</span> of <span id="total-count">0</span></span>
+                    </span>
+                    <button class="view-all" id="view-all-btn">
+                        View All
+                    </button>
+                </div>
+                
+                <!-- Location cards -->
+                <div id="locations-list">
+                    <!-- Locations will be added here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Back button - floating top left -->
+        <div class="position-absolute top-0 start-0 m-3">
+            <a href="./" class="back-button">
+                <i class="fas fa-arrow-left"></i>
+                <span>Back</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize map centered on Olongapo City
+    const map = L.map('map').setView([14.8386, 120.2842], 14);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Define locations with Google Maps links
+    const locations = [
+    {
+        name: "SM City Olongapo Central",
+        coords: [14.83603, 120.28301],
+        address: "Rizal Avenue Extension, Olongapo City",
+        description: "Major shopping mall with retail stores, dining, and entertainment",
+        type: "shopping",
+        photos: ["/static/images/sm_central.jpg"],
+        mapsLink: "https://maps.app.goo.gl/UxZmY3MdqcgxP938A"
+    },
+    {
+        name: "SM City Olongapo Downtown",
+        coords: [14.8265, 120.2831],
+        address: "Magsaysay Drive, cor Gordon Ave, Olongapo City",
+        description: "Popular mall with shops, dining, and entertainment",
+        type: "shopping",
+        photos: ["/static/images/smcd.jpg"],
+        mapsLink: "https://maps.app.goo.gl/EvF1sRgfbE4XHUC88"
+    },
+    {
+        name: "Empire",
+        coords: [14.8292, 120.2813],
+        address: "41 Magsaysay Dr, Olongapo City",
+        description: "Trendy nightclub and entertainment spot in Olongapo",
+        type: "nightlife",
+        photos: ["/static/images/empire.jpeg"],
+        mapsLink: "https://maps.app.goo.gl/9EzdAMr6VE4GJLdY6"
+    },
+    {
+        name: "Harbor Point",
+        coords: [14.8248, 120.2802],
+        address: "Subic Bay, Rizal Hwy, Subic Bay Freeport Zone",
+        description: "Ayala Mall with various shops and restaurants",
+        type: "shopping",
+        photos: ["/static/images/harbor_point.png"],
+        mapsLink: "https://maps.app.goo.gl/WBaPno6RPpXNXsAe6"
+    },
+    {
+        name: "Marikit Park",
+        coords: [14.83737, 120.28312],
+        address: "Hospital Rd, Olongapo City",
+        description: "Public park and recreational area",
+        type: "park",
+        photos: ["/static/images/marikit_park.jpg"],
+        mapsLink: "https://maps.app.goo.gl/wr21TJLt15q5gqfq8"
+    },
+    {
+        name: "Olongapo City Public Market",
+        coords: [14.840395, 120.2866710],
+        address: "2200 Rizal Avenue Extension, Olongapo City",
+        description: "Traditional market with fresh local produce",
+        type: "market",
+        photos: ["/static/images/public_market.jpg"],
+        mapsLink: "https://maps.app.goo.gl/MAHe2Qzih3Lire2o9"
+    },
+    {
+        name: "Rizal Triangle",
+        coords: [14.84148, 120.28696],
+        address: "Rizal Avenue Extension, Olongapo City",
+        description: "Historic landmark and meeting point",
+        type: "landmark",
+        photos: ["/static/images/rizal_triangle.jpg"],
+        mapsLink: "https://maps.app.goo.gl/Tx8W7pBaFxsz1GgY7"
+    },
+    {
+        name: "Pamulaklakin Forest Trail",
+        coords: [14.80527, 120.329999],
+        address: "11 Binictican Dr, Subic Bay Freeport Zone",
+        description: "Nature trail with scenic views of the forest",
+        type: "park",
+        photos: ["/static/images/pamulaklakin_forest_trail.jpg"],
+        mapsLink: "https://maps.app.goo.gl/Qb2Evxm7XjGov4yc6"
+    },
+    {
+        name: "Baloy Long Beach",
+        coords: [14.84863, 120.25250],
+        address: "100 Baloy Long Beach Rd, Olongapo City",
+        description: "Popular beach strip with resorts, water activities, and vibrant nightlifes",
+        type: "beach",
+        photos: ["/static/images/baloy_long_beach.jpeg"],
+        mapsLink: "https://maps.app.goo.gl/ZzhURZtMA2TVfRvp7"
+    },
+    {
+        name: "All Hands Beach",
+        coords: [14.7960, 120.26550],
+        address: "All Hands Beach, Subic Bay Freeport Zone",
+        description: "Family-friendly beach with clear waters and white sand",
+        type: "beach",
+        photos: ["/static/images/all_hands_beach.jpg"],
+        mapsLink: "https://maps.app.goo.gl/tv7Y7m2HsDyAJqsk8"
+    },
+    {
+        name: "Blue Rock Beach Resort",
+        coords: [14.84780, 120.25478],
+        address: "Baloy Long Beach Rd, Olongapo City",
+        description: "Beachfront resort offering top-notch amenities and great views",
+        type: "beach",
+        photos: ["/static/images/blue_rock_resort.jpg"],
+        mapsLink: "https://maps.app.goo.gl/wLZdTSoTucJjCr6C9"
+    },
+    {
+        name: "White Rock Beach",
+        coords: [14.8552, 120.24316],
+        address: "Mojica St, Subic",
+        description: "Beautiful white sand beach with clear waters",
+        type: "beach",
+        photos: ["/static/images/white_rock_beach.jpg"],
+        mapsLink: "https://maps.app.goo.gl/SUsK6tvAhXJEGzJu7"
+    },
+    {
+        name: "Grande Island Resort",
+        coords: [14.773008, 120.22914],
+        address: "Subic Bay Freeport Zone, Bataan",
+        description: "Island resort with pristine beaches",
+        type: "beach",
+        photos: ["/static/images/grande_island.jpg"],
+        mapsLink: "https://maps.app.goo.gl/dm88QPAws7Rx2LVVA"
+    },
+    {
+        name: "SBMA Beach",
+        coords: [14.81975, 120.27625],
+        address: "Subic Bay Freeport Zone",
+        description: "Scenic beach with stunning views of Subic Bay, perfect for relaxation",
+        type: "beach",
+        photos: ["/static/images/subic_beach.jpg"],
+        mapsLink: "https://maps.app.goo.gl/F4CNwBzJKg9B1oFh9"
+    },
+    {
+        name: "Pier One Bar",
+        coords: [14.82130, 120.27450],
+        address: "Lot 249 Waterfront Rd, Subic Bay Freeport Zone",
+        description: "Lively waterfront bar with drinks, music, and sea views",
+        type: "nightlife",
+        photos: ["/static/images/pier_one.jpg"],
+        mapsLink: "https://maps.app.goo.gl/PdLC4wDHQ2TNXrPEA"
+    },
+    {
+        name: "Skybar",
+        coords: [14.82150, 120.27400],
+        address: "Subic Bay, Blk 2 Lot 3 Waterfront Rd, Subic Bay Freeport Zone",
+        description: "Chill rooftop bar offering cocktails and city views",
+        type: "nightlife",
+        photos: ["/static/images/skybar.jpg"],
+        mapsLink: "https://maps.app.goo.gl/1R2wzRYDp4Ct2uqa9"
+    },
+    {
+        name: "JEST Camp",
+        coords: [14.7918873, 120.29438],
+        address: "Aparri Road, Subic Bay Freeport Zone, Bataan",
+        description: "Survival training, bird shows, and jungle fun.",
+        type: "park",
+        photos: ["/static/images/jest_camp.jpg"],
+        mapsLink: "https://maps.app.goo.gl/6VavBaf3VxBt2JeB9"
+    },
+    {
+        name: "Zoobic Safari",
+        coords: [14.75083, 120.26689],
+        address: "Ilanin Forest West, Subic, Bataan",
+        description: "Tiger safari, exotic animals, and fun for kids.",
+        type: "nature",
+        photos: ["/static/images/zoobic_safari.jpg"],
+        mapsLink: "https://maps.app.goo.gl/MqyfL3TRoeFRhHjP9"
+    },
+    {
+        name: "Spanish Gate",
+        coords: [14.8175876, 120.283354],
+        address: "Sampson Rd, Subic Bay Freeport Zone",
+        description: "Historic gate from the Spanish era naval base.",
+        type: "landmark",
+        photos: ["/static/images/spanish_gate.png"],
+        mapsLink: "https://maps.app.goo.gl/ozgGNkzpxvRR1zcw8"
+    },
+    {
+        name: "Hellships Memorial",
+        coords: [14.81679361, 120.280858],
+        address: "Waterfront Rd, Olongapo City",
+        description: "Honors World War II prisoners of war.",
+        type: "landmark",
+        photos: ["/static/images/hellships_memorial.jpg"],
+        mapsLink: "https://maps.app.goo.gl/JXHJQT3mEtT7aGyD7"
+    },
+    {
+        name: "Meat Plus",
+        coords: [14.818029 , 120.283654 ],
+        address: "65 Sampson Rd, Subic Bay Freeport Zone",
+        description: "Meat-centric restaurant with a variety of meat dishes.",
+        type: "food",
+        photos: ["/static/images/meat_plus.jpg"],
+        mapsLink: "https://maps.app.goo.gl/B3NQdcV9L5av6Dj4A"
+    },
+    {
+        name: "Gerry's Grill",
+        coords: [14.81876062 , 120.2781711  ],
+        address: "Subic, Lot 89-A Waterfront Rd, Olongapo City",
+        description: "Filipino restaurant with seafood specialties",
+        type: "food",
+        photos: ["/static/images/gerrys.jpg"],
+        mapsLink: "https://maps.app.goo.gl/o6fzHnHXtbgyxYEt7"
+    },
+    {
+        name: "Xtremely Xpresso",
+        coords: [14.8193703 , 120.280611],
+        address: "1 Dewey Avenue, Subic Bay Freeport Zone",
+        description: "Coffee shop with a variety of coffee and pastries.",
+        type: "food",
+        photos: ["/static/images/xpresso.jpg"],
+        mapsLink: "https://maps.app.goo.gl/3VkaCt9S9gpfd7sK9"
+    }
+];
+
+    // Sort locations alphabetically by name
+    locations.sort((a, b) => a.name.localeCompare(b.name));
+
+    // Create custom markers for different location types
+    const markerIcons = {
+        shopping: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-shopping-cart"></i></div>',
+            className: 'custom-marker-icon shopping-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        park: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-tree"></i></div>',
+            className: 'custom-marker-icon nature-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        market: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-store"></i></div>',
+            className: 'custom-marker-icon shopping-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        nature: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-tree"></i></div>',
+            className: 'custom-marker-icon nature-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        landmark: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-landmark"></i></div>',
+            className: 'custom-marker-icon historical-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        venue: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-building"></i></div>',
+            className: 'custom-marker-icon venue-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        food: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-utensils"></i></div>',
+            className: 'custom-marker-icon food-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        nightlife: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-moon"></i></div>',
+            className: 'custom-marker-icon nightlife-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        beach: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-umbrella-beach"></i></div>',
+            className: 'custom-marker-icon beach-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        }),
+        historical: L.divIcon({
+            html: '<div class="marker-icon-wrapper"><i class="fas fa-landmark"></i></div>',
+            className: 'custom-marker-icon historical-icon',
+            iconSize: [48, 48],
+            iconAnchor: [24, 24]
+        })
+    };
+
+    // Create markers and populate locations list
+    const locationsList = document.getElementById('locations-list');
+    const markers = {};
+
+    // Set counts
+    document.getElementById('total-count').textContent = locations.length;
+    document.getElementById('visible-count').textContent = locations.length;
+    document.getElementById('count-all').textContent = locations.length;
+    
+    // Track type counts
+    const typeCounts = {
+        'all': locations.length,
+        'beaches': locations.filter(loc => loc.type === 'beach' || loc.type === 'beaches').length,
+        'nature': locations.filter(loc => loc.type === 'nature' || loc.type === 'park').length,
+        'historical': locations.filter(loc => loc.type === 'historical' || loc.type === 'landmark').length,
+        'food': locations.filter(loc => loc.type === 'food' || loc.type === 'restaurant').length,
+        'shopping': locations.filter(loc => loc.type === 'shopping' || loc.type === 'market').length,
+        'nightlife': locations.filter(loc => loc.type === 'nightlife' || loc.type === 'entertainment').length
+    };
+
+    // Update count displays
+    Object.keys(typeCounts).forEach(type => {
+        const countElement = document.getElementById(`count-${type}`);
+        if (countElement) {
+            countElement.textContent = typeCounts[type];
+        }
+    });
+
+    // Helper function to get icon based on location type
+    function getIconForType(type) {
+        const icons = {
+            shopping: 'shopping-cart',
+            park: 'tree',
+            market: 'store',
+            landmark: 'monument',
+            nature: 'tree',
+            venue: 'building',
+            food: 'utensils',
+            beach: 'umbrella-beach'
+        };
+        return icons[type] || 'map-marker-alt';
+    }
+
+    // Create popup pictures and location cards
+    locations.forEach(location => {
+        const marker = L.marker(location.coords, {
+            icon: markerIcons[location.type] || L.divIcon({
+                html: '<i class="fas fa-map-marker-alt" style="color: #06B13D;"></i>',
+                className: 'custom-marker-icon',
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            })
+            }).bindPopup(`
+                <div class="popup-content">
+                    <h5><a href="${location.mapsLink}" target="_blank" class="location-map-link">${location.name}</a></h5>
+                    <p>${location.description}</p>
+                    ${location.photos ? `
+                        <div class="popup-photos">
+                            ${location.photos.map((photo) => `
+                                <img src="${photo}" 
+                                    alt="${location.name}"
+                                    class="popup-photo"
+                                    onclick="showImagePopup('${photo}', '${location.name}')">
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    <p class="location-address"><i class="fas fa-map-marker-alt"></i><em> ${location.address} (${location.coords})</em></p>
+                </div>
+            `).addTo(map);
+
+            marker.locationData = location;
+            markers[location.name] = marker;
+
+            const card = document.createElement('div');
+            card.className = 'location-card';
+            card.dataset.type = location.type;
+            card.innerHTML = `
+            <div class="card mb-2 border-0 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3 text-center" style="width: 40px;">
+                            <i class="fas fa-${getIconForType(location.type)} text-primary" style="font-size: 1.5rem;"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1"><a href="${location.mapsLink}" target="_blank" class="location-map-link">${location.name}</a></h6>
+                            <p class="mb-0 small text-muted">${location.description}</p>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            `;
+
+
+            card.addEventListener('click', () => {
+                map.flyTo(location.coords, 16, {
+                    animate: true,
+                    duration: 1
+                });
+                marker.openPopup();
+
+                document.querySelectorAll('.location-card').forEach(c => {
+                    c.classList.remove('active');
+                });
+                card.classList.add('active');
+            });
+
+            locationsList.appendChild(card);
+        });
+
+
+    // Add search functionality
+    const searchInput = document.getElementById('location-search');
+    const clearSearchBtn = document.getElementById('clear-search');
+    const viewAllBtn = document.getElementById('view-all-btn');
+
+    // Check for search parameter in URL
+    function getUrlParameter(name) {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(name);
+    }
+
+    // Set initial search from URL parameter if present
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchParam = getUrlParameter('search');
+        const hashLocation = window.location.hash.slice(1).replace(/-/g, ' ');
+
+        let targetLocation; 
+
+        if (hashLocation) {
+            // If we have a hash, look for matching location
+            targetLocation = locations.find(location => 
+                location.name.toLowerCase() === hashLocation.toLowerCase()
+            );
+        } else if (searchParam) {
+            // Otherwise use search parameter
+            targetLocation = locations.find(location => 
+                location.name.toLowerCase().includes(searchParam.toLowerCase())
+            );
+            searchInput.value = decodeURIComponent(searchParam);
+            clearSearchBtn.style.display = 'block';
+            const activeBtn = document.querySelector('.filter-btn.active');
+            const currentType = activeBtn ? activeBtn.dataset.type : 'all';
+            filterLocations(currentType);
+        }
+
+        if (targetLocation) {
+            // Zoom to the location
+            map.flyTo(targetLocation.coords, 16, {
+                animate: true,
+                duration: 1
+            });
+
+            // Open the popup
+            setTimeout(() => {
+                const marker = markers[targetLocation.name];
+                if (marker) {
+                    marker.openPopup();
+
+                    // Add bounce animation to marker
+                    const markerElement = marker.getElement();
+                    if (markerElement) {
+                        markerElement.classList.add('bounce-marker');
+                        setTimeout(() => {
+                            markerElement.classList.remove('bounce-marker');
+                        }, 800);
+                    }
+
+                    // Highlight the card in the list
+                    const cards = document.querySelectorAll('.location-card');
+                    cards.forEach(card => {
+                        if (card.querySelector('h6').textContent === targetLocation.name) {
+                            card.classList.add('active');
+                            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        } else {
+                            card.classList.remove('active');
+                        }
+                    });
+                }
+            }, 1000);
+        }
+    });
+
+    // Show/hide clear button based on search input
+    searchInput.addEventListener('input', function() {
+        clearSearchBtn.style.display = this.value ? 'block' : 'none';
+        const activeBtn = document.querySelector('.filter-btn.active');
+        const currentType = activeBtn ? activeBtn.dataset.type : 'all';
+        filterLocations(currentType);
+    });
+
+    // Clear search when button is clicked
+    clearSearchBtn.addEventListener('click', function() {
+        searchInput.value = '';
+        clearSearchBtn.style.display = 'none';
+        const activeBtn = document.querySelector('.filter-btn.active');
+        const currentType = activeBtn ? activeBtn.dataset.type : 'all';
+        filterLocations(currentType);
+        searchInput.focus();
+    });
+
+    // View all button resets category and search
+    viewAllBtn.addEventListener('click', function() {
+        // Reset category filter
+        document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.remove('active');
+        });
+        document.querySelector('.filter-btn[data-type="all"]').classList.add('active');
+
+        // Clear search
+        searchInput.value = '';
+        clearSearchBtn.style.display = 'none';
+
+        // Apply filters
+        filterLocations('all');
+
+        // Fit map to show all markers
+        const bounds = [];
+        locations.forEach(location => bounds.push(location.coords));
+        map.fitBounds(bounds, { padding: [50, 50] });
+    });
+
+    // Cache references for efficiency
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const visibleCountEl = document.getElementById('visible-count');
+
+    // Utility: get active category from buttons/pills
+    function getActiveCategory() {
+        const activeBtn = document.querySelector('.filter-btn.active');
+        if (activeBtn) return activeBtn.dataset.type;
+
+        const activePill = document.querySelector('.filter-pill.active');
+        if (activePill) return activePill.dataset.type;
+
+        return 'all';  // default
+    }
+
+    // Main filter function (DO NOT REMOVE)
+    function filterLocations(type = null) {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const category = type || getActiveCategory();
+
+        let visibleCount = 0;
+
+        locations.forEach(location => {
+            const card = [...document.querySelectorAll('.location-card')].find(c =>
+                c.querySelector('h6').textContent === location.name
+            );
+            const marker = markers[location.name];
+
+            // Category filtering logic
+            let isInCategory = false;
+            switch (category) {
+                case 'all': isInCategory = true; break;
+                case 'beaches': isInCategory = ['beach', 'beaches'].includes(location.type); break;
+                case 'nature': isInCategory = ['nature', 'park'].includes(location.type); break;
+                case 'historical': isInCategory = ['historical', 'landmark'].includes(location.type); break;
+                case 'food': isInCategory = ['food', 'restaurant'].includes(location.type); break;
+                case 'shopping': isInCategory = ['shopping', 'market'].includes(location.type); break;
+                case 'nightlife': isInCategory = ['nightlife', 'entertainment'].includes(location.type); break;
+                default: isInCategory = location.type === category;
+            }
+
+            // Search filtering logic (safe toLowerCase with checks)
+            const matchesSearch = (location.name && location.name.toLowerCase().includes(searchTerm));
+
+            const shouldShow = isInCategory && matchesSearch;
+
+            // Show/hide marker
+            if (marker) {
+                if (shouldShow) {
+                    marker.addTo(map);
+                } else {
+                    map.removeLayer(marker);
+                }
+            }
+
+            // Show/hide card
+            if (card) {
+                card.style.display = shouldShow ? 'block' : 'none';
+            }
+
+            if (shouldShow) visibleCount++;
+        });
+
+        visibleCountEl.textContent = visibleCount;
+    }
+
+
+    // Setup category button click listeners, avoid override by attaching only once (DO NOT REMOVE)
+    filterBtns.forEach(button => {
+        button.addEventListener('click', () => {
+            // Remove active class from all buttons
+            filterBtns.forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            button.classList.add('active');
+
+            // Remove active class from pills (to avoid conflicts)
+            filterPills.forEach(p => {
+                p.classList.remove('active');
+                p.setAttribute('aria-pressed', 'false');
+            });
+
+            filterLocations(button.dataset.type);
+        });
+    });
+
+    // Setup pill click listeners similarly (DO NOT REMOVE)
+    filterPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            // Remove active from all pills
+            filterPills.forEach(p => {
+                p.classList.remove('active');
+                p.setAttribute('aria-pressed', 'false');
+            });
+
+            // Remove active from filter buttons (to avoid conflicts)
+            filterBtns.forEach(b => b.classList.remove('active'));
+
+            // Activate clicked pill
+            pill.classList.add('active');
+            pill.setAttribute('aria-pressed', 'true');
+
+            filterLocations(pill.dataset.type);
+        });
+    });
+
+    // Search input listener applies filtering with current category (DO NOT REMOVE)
+    searchInput.addEventListener('input', () => {
+        filterLocations(); // no type param - uses currently active category automatically
+    });
+
+    // Update search results info with animation
+    function updateSearchResultsInfo(count, searchTerm) {
+    const searchInfo = document.querySelector('.search-results-info');
+
+    if (searchTerm) {
+        searchInfo.innerHTML = `
+            <span>
+                <i class="fas fa-search me-1"></i>
+                <span class="result-count">${count} result${count !== 1 ? 's' : ''} for "${searchTerm}"</span>
+            </span>
+            <button class="view-all btn btn-sm btn-outline-secondary ms-2" id="view-all-btn-inline">
+                Clear Search
+            </button>
+        `;
+        searchInfo.style.display = 'flex';
+        searchInfo.style.animation = 'none';
+        void searchInfo.offsetWidth; // Trigger reflow
+        searchInfo.style.animation = 'fadeIn 0.3s ease-out forwards';
+
+        // Inline "Clear Search" button
+        document.getElementById('view-all-btn-inline').addEventListener('click', function () {
+            searchInput.value = '';
+            clearSearchBtn.style.display = 'none';
+            filterLocations();
+            resetMapView();
+            searchInfo.style.display = 'none';
+        });
+    } else {
+        // If no search term, hide search info
+        searchInfo.style.display = 'none';
+    }
+}
+
+    
+    // Reset map view to show all locations
+    function resetMapView() {
+        // Reset category filter
+        document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.remove('active');
+        });
+        document.querySelector('.filter-btn[data-type="all"]').classList.add('active');
+        
+        // Clear search
+        searchInput.value = '';
+        clearSearchBtn.style.display = 'none';
+        
+        // Apply filters
+        filterLocations();
+        
+        // Fit map to show all markers
+        const bounds = [];
+        locations.forEach(location => bounds.push(location.coords));
+        map.fitBounds(bounds, { padding: [50, 50] });
+    }
+
+    // Toggle overlay panel
+    document.getElementById('toggle-overlay').addEventListener('click', function() {
+        const overlay = document.querySelector('.map-overlay');
+        const icon = this.querySelector('i');
+        
+        overlay.classList.toggle('collapsed');
+        
+        if (overlay.classList.contains('collapsed')) {
+            icon.className = 'fas fa-chevron-up';
+        } else {
+            icon.className = 'fas fa-chevron-down';
+        }
+    });
+
+    // Image popup functionality
+    function showImagePopup(imageUrl, title) {
+        // Create popup container
+        const popup = document.createElement('div');
+        popup.className = 'image-popup';
+        popup.innerHTML = `
+            <div class="image-popup-content">
+                <span class="close-popup">&times;</span>
+                <h4>${title}</h4>
+                <img src="${imageUrl}" alt="${title}">
+            </div>
+            </div>
+                <p><em><i class="fas fa-map-marker-alt"></i> ${location.address}<br>${location.coords}</em></p>
+            </div>
+        `;
+
+        // Add to body
+        document.body.appendChild(popup);
+
+        // Close popup when clicking close button or outside the image
+        popup.addEventListener('click', function(e) {
+            if (e.target === popup || e.target.className === 'close-popup') {
+                document.body.removeChild(popup);
+            }
+        });
+    }
+
+    // Add these styles to the head section
+    const style = document.createElement('style');
+    style.textContent = `
+        .location-map-link {
+            color: #228B22; /* Forest Green primary color */
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        
+        .location-map-link:hover {
+            color: #4682B4; /* Steel Blue secondary color */
+            text-decoration: underline;
+        }
+        
+        .image-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .image-popup-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .image-popup-content img {
+            max-width: 100%;
+            max-height: 80vh;
+            display: block;
+            margin: 10px auto;
+        }
+
+        .close-popup {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #333;
+        }
+
+        .close-popup:hover {
+            color: #000;
+        }
+
+        .popup-photo {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .popup-photo:hover {
+            transform: scale(1.05);
+        }
+    `;
+    document.head.appendChild(style);
+
+</script>
+ 
